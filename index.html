@@ -2363,7 +2363,7 @@ async function doLogin(){
       sessionStorage.setItem('loginName', r.name);
       document.getElementById('loginPage').classList.add('hidden');
       document.getElementById('currentUser').textContent = r.name;
-      loadChangelog();
+      loadChangelogSilent();
     } else {
       errEl.textContent = r.message || '帳號或密碼錯誤';
     }
@@ -2403,7 +2403,7 @@ window.addEventListener('DOMContentLoaded', ()=>{
     _token = savedToken;
     document.getElementById('loginPage').classList.add('hidden');
     document.getElementById('currentUser').textContent = savedName;
-    loadChangelog();
+    loadChangelogSilent();
   }
 });
 
@@ -2428,7 +2428,7 @@ function showPanel(name,el){
   if(name==='query'&&!queryResults.length) queryToday();
   if(name==='assets'&&!allAssets.length) loadAssets();
   if(name==='analytics') loadAnalytics();
-  if(name==='changelog') loadChangelog();
+  if(name==='changelog') { if(changelogData.length){ renderChangelog(); loadChangelogSilent(); } else loadChangelog(); }
   if(name==='maintenance'&&!maintResults.length) loadMaintenance();
   if(name==='consumables'&&!csResults.length) loadConsumables();
   if(name==='requisition'&&!reqResults.length) loadRequisitions();
@@ -5795,6 +5795,18 @@ async function deleteRequisitionRow(){
 window.addEventListener('resize', ()=>{ if(document.getElementById('anaZeroCard')) syncZeroListHeight(); });
 // 更新日誌
 let changelogData = [];
+
+// 背景讀取更新日誌：不跳「讀取中」遮罩，不擋操作；只用來更新上方版本號，並先備好日誌內容
+async function loadChangelogSilent(){
+  if(!getToken())return;
+  try{
+    const r=await fetch(API+'?action=queryChangelog&token='+encodeURIComponent(getToken()));
+    const data=await r.json();
+    if(!data.success) return;
+    changelogData = data.data||[];
+    renderChangelog();
+  }catch(err){ /* 背景讀取失敗不提示，點進更新日誌時會再讀一次 */ }
+}
 
 async function loadChangelog(){
   if(!getToken())return;
