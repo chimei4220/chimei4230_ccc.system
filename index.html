@@ -28,6 +28,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);display:fl
 .tb-brand{min-width:0;}
 .tb-brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .tb-right{justify-self:end;}
+/* 技能島按鈕（時間左邊） */
+.tb-island{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;background:#ffd95e;color:#3b4a1f;font-size:.82rem;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .15s;}
+.tb-island:hover{background:#ffe48a;color:#3b4a1f;}
+.tb-island.active{background:#fff;color:var(--ac);}
 .tb-ver{color:rgba(255,255,255,.6);font-size:.75rem;padding-left:12px;border-left:1px solid rgba(255,255,255,.25);}
 .topnav{display:flex;align-items:center;gap:4px;}
 .topnav>.sb-link,.nav-dd{display:flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:8px;color:rgba(255,255,255,.78);font-size:.86rem;font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap;background:none;border:none;transition:background .15s,color .15s;}
@@ -61,6 +65,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);display:fl
 #mobileNav .sb-badge{margin-left:auto;background:var(--ac);color:#fff;}
 .mnav-foot{border-top:1px solid #f1f5f9;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;font-size:.82rem;color:#64748b;}
 @media (max-width:1199.98px){.tb-time,.tb-ver{display:none;}.tb-brand span{display:none;}}
+.tb-time,.tb-ver,.tb-admin{white-space:nowrap;}
+@media (max-width:1479.98px){.tb-ver{display:none;}}
+@media (max-width:1399.98px){.tb-time{display:none;}}
+@media (max-width:1099.98px){.tb-island span{display:none;}.tb-island{padding:0 10px;}}
 @media (max-width:991.98px){
   .topbar{grid-template-columns:auto 1fr auto;padding:0 12px;}
   .topnav,.tb-right{display:none!important;}
@@ -311,13 +319,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);display:fl
         <li><a class="sb-link" data-panel="rolestat" onclick="showPanel('rolestat',this)"><i class="bi bi-grid-3x3-gap"></i>職類統計</a></li>
         <li><a class="sb-link" data-panel="cases" onclick="showPanel('cases',this)"><i class="bi bi-journal-richtext"></i>教案總覽</a></li>
         <li><a class="sb-link" data-panel="jobreport" onclick="showPanel('jobreport',this)"><i class="bi bi-pencil-square"></i>職類填報</a></li>
-        <li><hr class="dropdown-divider"></li>
-        <li><a class="sb-link" data-panel="island" onclick="showPanel('island',this)"><i class="bi bi-flower1"></i>技能島</a></li>
       </ul>
     </div>
     <a class="sb-link" data-panel="changelog" onclick="showPanel('changelog',this)"><i class="bi bi-clock-history"></i>更新日誌</a>
   </nav>
   <div class="tb-right">
+    <a class="sb-link tb-island" data-panel="island" onclick="showPanel('island',this)" title="技能島"><i class="bi bi-flower1"></i><span>技能島</span></a>
     <span class="tb-time" id="clock"></span>
     <span class="tb-ver" id="sidebarVersion">版本 v—</span>
     <div class="tb-admin" style="cursor:pointer" onclick="doLogout()" title="點擊登出"><i class="bi bi-person-circle"></i><span id="currentUser">管理員</span><i class="bi bi-box-arrow-right ms-1" style="font-size:.75rem"></i></div>
