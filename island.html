@@ -91,7 +91,7 @@ const link=()=>{try{return window.parent!==window&&window.parent.islandBridge?wi
 const post=async o=>(await fetch(link().api,{method:'POST',body:JSON.stringify(o)})).json();
 function say(t,retry){$('wait').hidden=false;$('wait').textContent=t;if(retry){const b=document.createElement('button');b.textContent='再試一次';b.style.marginLeft='12px';b.onclick=()=>location.reload();$('wait').append(b)}}
 (async()=>{
-  const L=link();if(!L)return say('請從管理系統的「統計分析 → 技能島」打開。');
+  const L=link();if(!L)return say('請從管理系統右上角的「技能島」打開。');
   if(!window.THREE||!THREE.OrbitControls)return say('3D 元件沒有載入，可能是網路擋住了 cdn.jsdelivr.net。',true);
   let D;try{D=await(await fetch(L.api+'?'+new URLSearchParams({action:'queryIsland',token:L.token,year:new URLSearchParams(location.search).get('year')||''}))).json()}catch(e){return say('連線失敗，請稍後再試。',true)}
   if(!D.success)return say(D.message==='未知的action'?'後端還沒加上技能島，請照安裝步驟更新 Apps Script 並重新部署。':D.message||'讀取失敗',true);
@@ -358,7 +358,7 @@ function sync(){$('day').value=day;$('date').textContent=label(day);$('play').te
 $('night').onclick=()=>{night=!night;$('night').textContent=night?'白天':'夜晚';$('stage').classList.toggle('night',night)};
 $('spin').onclick=e=>{const b=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',b);view3&&view3.spin(b)};
 $('home').onclick=()=>view3&&view3.home();$('zin').onclick=()=>view3&&view3.zoom(.75);$('zout').onclick=()=>view3&&view3.zoom(1.33);
-DATA.years.forEach(y=>put($('year'),'option',y+' 年').value=y);$('year').value=YEAR;$('year').onchange=e=>{location.search='?year='+e.target.value};$('day').max=TODAY;
+DATA.years.forEach(y=>put($('year'),'option',y+' 年').value=y);$('year').value=YEAR;$('year').onchange=e=>{location.search='?year='+e.target.value+'&v='+Date.now()};$('day').max=TODAY;
 $('play').onclick=()=>{playing=!playing;if(playing&&day>=TODAY)day=1;sync()};$('day').oninput=e=>{playing=false;day=+e.target.value;sync()};
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('stage').requestFullscreen()}catch(e){toast('這裡不能開全螢幕，請把網頁單獨開啟再試')}};
 team();card();sync();
