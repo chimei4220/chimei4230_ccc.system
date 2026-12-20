@@ -26,7 +26,7 @@ select,input[type=text]{height:44px;width:100%;font-size:16px;border:2px solid v
 #top>*{pointer-events:auto}#top p{font-size:14px;margin-top:4px}
 #stage.night #top h1,#stage.night #top p{color:#fff}
 #tools{position:absolute;right:16px;bottom:84px;display:grid;gap:8px;justify-items:end}#tools button{font-size:15px;padding:0 14px;min-width:44px}#tools button[aria-pressed=true]{background:var(--ink);color:#fff}
-#tags span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;line-height:21px;padding:0 9px;border-radius:11px;background:var(--card);pointer-events:none;will-change:transform}#tags .nm{color:#fff}
+#tags span{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;line-height:21px;padding:0 9px;border-radius:11px;background:var(--card);pointer-events:none;will-change:transform}#tags .nm{color:#fff}#tags .go{pointer-events:auto;cursor:pointer;background:#5b8fe0;color:#fff;line-height:28px;padding:0 12px;border-radius:14px;box-shadow:0 2px 6px rgba(39,70,73,.25)}#tags .go:hover{background:#4a7fd0}
 #wait{position:absolute;inset:45% 16px auto;text-align:center;font-weight:700}
 #time{position:absolute;left:16px;right:16px;bottom:14px;background:var(--card);border-radius:30px;padding:6px 18px 6px 6px;display:flex;align-items:center;gap:14px}
 #day{flex:1;accent-color:var(--coral);height:44px}#date{width:6.2em;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
@@ -259,7 +259,10 @@ function make3D(){
   // 湖、沙灘、棧橋、燈塔、離島
   {const o=new T3.Mesh(new T3.CircleGeometry(LAKE.r+.25,40),water);o.rotation.x=-PI/2;o.position.set(LAKE.x,-.3,LAKE.y);o.receiveShadow=true;scene.add(o);const B=[];for(let i=0;i<9;i++){const a=i*2.4,q=.7+(i%4)*.55;B.push([rod(.24+.06*(i%3),.04),i%2?'#7dbb6c':'#93cc7e',[LAKE.x+Math.cos(a)*q,-.27,LAKE.y+Math.sin(a)*q]]);if(i%3===0)B.push([SPH(8,6),'#ffc3d4',[LAKE.x+Math.cos(a)*q,-.17,LAKE.y+Math.sin(a)*q],[.13,.1,.13]])}
    for(let i=0;i<14;i++){const a=i*.45+.2,q=LAKE.r+.15+(i%3)*.12,x=LAKE.x+Math.cos(a)*q,y=LAKE.y+Math.sin(a)*q;B.push([SPH(7,5),i%2?'#b9b0a6':'#cfc6ba',[x,high(x,y)+.03,y],[.22+.06*(i%3),.15,.18],[0,i,0]])}
-   for(const[dx,dy,k]of[[.4,1.2,1],[1.2,.7,.75],[1.55,1.2,.6]]){const x=LAKE.x-dx,y=LAKE.y+dy*.6,w=k<1?'#ffe184':'#fffdf6';B.push([SPH(),w,[x,-.17,y],[.26*k,.17*k,.18*k]],[SPH(),w,[x+.2*k,.04*k-.08,y],.12*k],[SPH(),'#f39a3d',[x+.33*k,.02*k-.08,y],[.07*k,.03*k,.05*k]])}scene.add(mesh(bake(B)))}
+   scene.add(mesh(bake(B)))}
+  // 池塘鴨子：鴨媽媽在前面帶，兩隻小鴨跟在後面，沿著彎彎的路線繞池塘游
+  const ducks=[1,.75,.6].map(k=>{const w=k<1?'#ffe184':'#fffdf6',o=mesh(bake([[SPH(),w,[0,0,0],[.26*k,.17*k,.18*k]],[SPH(),w,[.2*k,.04*k+.09,0],.12*k],[SPH(),'#f39a3d',[.33*k,.02*k+.09,0],[.07*k,.03*k,.05*k]]]));scene.add(o);return o});
+  const duckAt=t=>{const r=1.75+.35*Math.sin(t*2+.6)+.15*Math.sin(t*3.3);return[LAKE.x+Math.cos(t)*r,LAKE.y+Math.sin(t)*r*.85]};
   const shoreAt=(a,k)=>{const d=edge(a)-k,x=Math.cos(a)*d,y=Math.sin(a)*d;return[x,high(x,y),y]},SHORE=[];
   const palm=(x,z,y,k,q)=>{const B=[],l=.35*Math.sin(q*9),H=1.5*k;for(let i=0;i<5;i++)B.push([rod(.1-.008*i,H/5+.04),i%2?'#b98a5e':'#c79a6b',[x+l*(i/4)**2,z+H*(i+.5)/5,y]]);for(let i=0;i<7;i++){const a=i*.9+q*5;B.push([SPH(8,5),i%2?'#58ab6b':'#6fc07c',[x+l+Math.cos(a)*.42*k,z+H+.02-.06*(i%2),y+Math.sin(a)*.42*k],[.5*k,.05,.15*k],[0,-a,-.35]])}B.push([SPH(8,6),'#8a5a3c',[x+l+.1,z+H-.08,y+.06],.09],[SPH(8,6),'#8a5a3c',[x+l-.09,z+H-.1,y+.05],.08]);return B};
   for(let i=0,n=Math.round(17*F);i<n;i++){const a=i/n*2*PI+rnd()*.22;if(Math.abs(angd(a,dockA))<.16||Math.abs(angd(a,lightA))<.14)continue;const[x,z,y]=shoreAt(a,1.35+rnd()*.5);if(i%4!==3)SHORE.push(...palm(x,z-.1,y,.85+rnd()*.5,rnd()))
@@ -269,6 +272,12 @@ function make3D(){
   scene.add(mesh(bake(SHORE)));
   {const[x,z,y]=shoreAt(lightA,2.3),L=[[block(.95,.5,.1,2),'#b5aba1',[x,z-.25,y]]];for(let i=0;i<5;i++)L.push([rod(.56-.055*i,.62,.505-.055*i),i%2?'#ef6f61':'#fffaf0',[x,z+.5+i*.6,y]]);L.push([rod(.46,.08),'#7c6a5d',[x,z+3.25,y]],[loft([[.001,0],[.42,0],[.36,.14],[.001,.42]],2,20),'#ef6f61',[x,z+3.7,y]]);scene.add(mesh(bake(L)),Object.assign(new T3.Mesh(bake([[rod(.24,.42),'#fff',[x,z+3.48,y]]]),lampM)))}
   for(const[a,d,k]of[[2.75,6,1.5],[.62,7.5,1.1],[-2.5,6.5,1.25]]){const q=edge(a)+d,x=Math.cos(a)*q,y=Math.sin(a)*q;scene.add(mesh(bake([[SPH(20,12),'#f8e2b4',[x,SEA-.1,y],[k*1.25,.36,k]],[SPH(18,10),'#a6d787',[x-.1,SEA+.05,y],[k*.8,.4,k*.62]],...palm(x,SEA+.35,y,1.05*k,.3*k),...palm(x+.5*k,SEA+.3,y+.2,.8*k,.7)])))}
+  // 鄰居的島：教材組「多媒體製作島」，遠遠的一座蘑菇屋小島，點島或招牌就搭船過去
+  const NB=(()=>{const a=-1.4,q=Math.max(...ER)+15,x=CX+Math.cos(a)*q,y=CY+Math.sin(a)*q,k=2.6*F,B=[[SPH(24,12),'#f8e2b4',[x,SEA-.15,y],[k*1.6,.4,k*1.25]],[SPH(24,14),'#a6d787',[x,SEA+.05,y],[k*1.35,.9*k,k*1.05]]];
+    [['#ffd86b',-.55,-.2],['#f7a6c0',.25,-.45],['#ff9e7a',.55,.3],['#9cc8f5',-.15,.5]].forEach(([c,dx,dy],i)=>{const hx=x+dx*k,hy=y+dy*k,hz=SEA+.05+.9*k*Math.sqrt(Math.max(0,1-(dx/1.35)**2-(dy/1.05)**2))-.15,s=(.75+.15*(i%2))*k*.5;
+      B.push([rod(.42*s,.7*s,.36*s),'#fff8ec',[hx,hz+.35*s,hy]],[loft([[.001,0],[.78,0],[.82,.08],[.7,.38],[.4,.62],[.001,.7]]),c,[hx,hz+.66*s,hy],s],[box(.22*s,.34*s,.06),'#a8764d',[hx,hz+.2*s,hy+.4*s]],[SPH(8,6),'#fffaf0',[hx+.3*s,hz+1.05*s,hy+.25*s],.09*s],[SPH(8,6),'#fffaf0',[hx-.25*s,hz+.95*s,hy+.4*s],.07*s])});
+    B.push(...palm(x-1.3*k,SEA+.2,y+.55*k,1.2*F,.2),...palm(x+1.25*k,SEA+.2,y+.35*k,1.05*F,.8));
+    const o=mesh(bake(B));o.userData.nb=1;scene.add(o);return{o,x,y,z:SEA+.9*k+3}})();
   const cloudG=bake([[SPH(),'#ffffff',[0,0,0],[1.2,.8,.9]],[SPH(),'#ffffff',[-1.1,-.15,.1],[.8,.55,.7]],[SPH(),'#ffffff',[1.1,-.12,0],[.9,.6,.7]],[SPH(),'#ffffff',[.4,.35,.1],.65]]);
   const clouds=[[-15,5.5,-9,1],[14,6.5,-12,1.25],[17,4.6,4,.8],[-17,4.4,6,.75]].map(([x,y,z,s])=>{const o=mesh(cloudG,clay,false);o.position.set(CX+x*F,y*F+1,CY+z*F);o.scale.setScalar(s);scene.add(o);return o});
   // 圍籬
@@ -317,9 +326,10 @@ function make3D(){
   fit(true);const ro=new ResizeObserver(()=>fit());ro.observe($('stage'));oc.addEventListener('start',()=>want=null);
   // 點選
   const ray=new T3.Raycaster();let dn=null;cv.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const b=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);
-    const hit=ray.intersectObjects([...hs.filter(g=>g.visible),...dolls],true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.h&&!o.userData.p)o=o.parent;if(!o)return;if(o.userData.h)pickHouse(o.userData.h);else{const p=o.userData.p;if(!$('vSet').hidden){me=crew.indexOf(p);team()}p.say='嗨，我在這裡';p.sayT=2.5}});
+    const hit=ray.intersectObjects([...hs.filter(g=>g.visible),...dolls,NB.o],true)[0];if(!hit)return;let o=hit.object;if(o===NB.o)return goNeighbor();while(o&&!o.userData.h&&!o.userData.p)o=o.parent;if(!o)return;if(o.userData.h)pickHouse(o.userData.h);else{const p=o.userData.p;if(!$('vSet').hidden){me=crew.indexOf(p);team()}p.say='嗨，我在這裡';p.sayT=2.5}});
   // 標籤
   const tag=c=>{const e=document.createElement('span');if(c)e.className=c;$('tags').append(e);return e},cT=CATS.map(c=>{const e=tag();e.textContent=c[0];return e}),nT=crew.map(()=>tag('nm')),sT=crew.map(()=>tag());
+  const nbT=tag('go');nbT.textContent='多媒體製作島 ⛵ 點我搭船';nbT.onclick=goNeighbor;nbT.tabIndex=0;nbT.setAttribute('role','button');nbT.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goNeighbor()}};
   const place=(e,x,y,z,ok)=>{if(ok){V.set(x,y,z).project(cam);ok=V.z<1&&Math.abs(V.x)<1.05&&Math.abs(V.y)<1.05}e.style.display=ok?'':'none';if(ok)e.style.transform=`translate(${((V.x+1)/2*W).toFixed(1)}px,${((1-V.y)/2*H).toFixed(1)}px) translate(-50%,-50%)`};
   // 頭像
   let av=null;const avatar=(k,i)=>{if(!av){const r=new T3.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.outputEncoding=T3.sRGBEncoding;r.setSize(128,144);const s=new T3.Scene(),l=new T3.DirectionalLight('#fff4e0',.6);l.position.set(-2,4,5);s.add(new T3.HemisphereLight('#ffffff','#f0e6da',.8),l);const c=new T3.PerspectiveCamera(26,128/144,.1,20);c.position.set(.9,1.15,3.3);c.lookAt(0,.7,0);av={r,s,c}}
@@ -327,6 +337,7 @@ function make3D(){
   const frame=(t,dt)=>{
     nk+=((night?1:0)-nk)*(reduce?1:Math.min(1,dt*3));scene.background.copy(SK[0]).lerp(SK[1],nk);scene.fog.color.copy(scene.background);seaM.color.copy(WH).lerp(SE[1],nk);hemi.color.copy(HC[0]).lerp(HC[1],nk);hemi.intensity=.63-.27*nk;sun.color.copy(SC[0]).lerp(SC[1],nk);sun.intensity=.7-.43*nk;winM.emissiveIntensity=nk*1.1;lampM.emissiveIntensity=nk*1.2;glowM.opacity=nk*.5;stars.material.opacity=nk*.9;
     const m=reduce?0:t;foam.forEach((o,i)=>{const s=1+Math.sin(m*.9+i*1.5)*.012;o.scale.set(s,s,1)});spinners.forEach((o,i)=>{o.rotation.y=-ang(i)-PI/2+Math.sin(m*.6+i)*.55;o.position.y=statues[i].z+1.18+Math.sin(m*1.4+i)*.05});
+    ducks.forEach((o,i)=>{const a=1.9+m*.11-i*.36,[x,y]=duckAt(a),[x2,y2]=duckAt(a+.02);o.position.set(x,-.17+Math.sin(m*2.2+i*1.3)*.012,y);o.rotation.set(0,Math.atan2(-(y2-y),x2-x),Math.sin(m*1.8+i)*.05)});
     clouds.forEach((o,i)=>{o.position.x+=Math.sin(m*.15+i*2)*dt*.25;o.position.y+=Math.cos(m*.5+i)*dt*.06});
     FLEET.forEach(({o,at,w,i})=>{const[x,y]=at(m),[x2,y2]=at(m+.1);o.rotation.y=Math.atan2(x2-x,y2-y);if(w){o.position.set(x,SEA+.08+Math.sin(m*.9+i*2)*.2,y);o.rotation.x=-Math.cos(m*.9+i*2)*.13}else{o.position.set(x,SEA+.04+Math.sin(m*1.5+i)*.05,y);o.rotation.z=Math.sin(m*1.2+i*1.7)*.06}});
     SP.forEach(({o,k},n)=>{const c=(m*.28+n*.37)%1;for(let q=0;q<10;q++){const t=c*2.4-q*.05,on=!reduce&&t>0&&t<1,a=q*2.4,s=on?.075*k*(1-t*.5):.0001;spout.setMatrixAt(n*10+q,M.compose(V.set(o.position.x+Math.cos(a)*t*.45*k,o.position.y+.6*k+(t*2.6-t*t*2.5)*k,o.position.z+Math.sin(a)*t*.45*k),Q.identity(),S3.set(s,s,s)))}});spout.instanceMatrix.needsUpdate=true;
@@ -338,9 +349,12 @@ function make3D(){
     if(want){cam.position.lerp(want.p,Math.min(1,dt*3.5));oc.target.lerp(want.t,Math.min(1,dt*3.5));if(cam.position.distanceTo(want.p)<.05)want=null}
     oc.update();R.render(scene,cam);
     const D=cam.position.distanceTo(oc.target),roomy=W/H*33*F/D>.95||D<24;
-    cT.forEach((e,i)=>place(e,statues[i].x,statues[i].z+2.3,statues[i].y,roomy));nT.forEach((e,i)=>{const p=crew[i];place(e,p.x,high(p.x,p.y)-.12,p.y,showNames);e.textContent=p.name||'園丁';e.style.background=DARK[p.col]});sT.forEach((e,i)=>{const p=crew[i];place(e,p.x,high(p.x,p.y)+1.95,p.y,roomy&&p.sayT>0&&!p.moving);if(e.textContent!==p.say)e.textContent=p.say})};
+    place(nbT,NB.x,NB.z,NB.y,true);cT.forEach((e,i)=>place(e,statues[i].x,statues[i].z+2.3,statues[i].y,roomy));nT.forEach((e,i)=>{const p=crew[i];place(e,p.x,high(p.x,p.y)-.12,p.y,showNames);e.textContent=p.name||'園丁';e.style.background=DARK[p.col]});sT.forEach((e,i)=>{const p=crew[i];place(e,p.x,high(p.x,p.y)+1.95,p.y,roomy&&p.sayT>0&&!p.moving);if(e.textContent!==p.say)e.textContent=p.say})};
   return{frame,rebuild,avatar,home,zoom:k=>{const v=cam.position.clone().sub(oc.target),l=Math.max(oc.minDistance,Math.min(oc.maxDistance,v.length()*k));want={t:oc.target.clone(),p:v.setLength(l).add(oc.target)}},focus:(x,y,a,d,ty,up=.42)=>{ty+=high(x,y);want={t:new T3.Vector3(x,ty,y),p:new T3.Vector3(x+Math.sin(a)*d,ty+d*up,y+Math.cos(a)*d)}},spin:b=>{oc.autoRotate=b}}
 }
+// 鄰居島（教材組多媒體製作島）的網址；換網址只要改這一行
+const NEIGHBOR_URL='';
+function goNeighbor(){if(!NEIGHBOR_URL)return toast('多媒體製作島的網址還沒設定');window.open(NEIGHBOR_URL,'_blank','noopener')}
 function shadeHex(h,k){const n=parseInt(h.slice(1),16),m=v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0');return'#'+m(n>>16)+m(n>>8&255)+m(n&255)}
 // ── 園丁行動 ──
 const free=p=>{let q=p;for(let i=0;i<80;i++){const d=Math.hypot(q.x,q.y),w=1.6+i*.04;if(!near(q,1.15)&&inland(q)>2&&!atFence(q,.85)&&d>1.5&&dist(q,LAKE)>LAKE.r+.4&&dist(q,HILL)>4.4)return q;q={x:p.x+(rnd()-.5)*w,y:p.y+(rnd()-.5)*w}}return{x:2,y:0}};
