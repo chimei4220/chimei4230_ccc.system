@@ -74,6 +74,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);display:fl
 /* Main */
 .main{flex:1;overflow-y:auto;padding:22px 26px;}
 .panel{display:none;}.panel.active{display:block;}
+/* 技能島：填滿選單以下的整個畫面 */
+#islandFrame{display:block;width:100%;height:100%;border:0;}
+.main:has(#panel-island.active){padding:0!important;overflow:hidden;}
+#panel-island.active{height:100%;}
 /* Page title */
 .pg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
 .pg-title{display:flex;align-items:center;gap:8px;}
@@ -307,6 +311,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);display:fl
         <li><a class="sb-link" data-panel="rolestat" onclick="showPanel('rolestat',this)"><i class="bi bi-grid-3x3-gap"></i>職類統計</a></li>
         <li><a class="sb-link" data-panel="cases" onclick="showPanel('cases',this)"><i class="bi bi-journal-richtext"></i>教案總覽</a></li>
         <li><a class="sb-link" data-panel="jobreport" onclick="showPanel('jobreport',this)"><i class="bi bi-pencil-square"></i>職類填報</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="sb-link" data-panel="island" onclick="showPanel('island',this)"><i class="bi bi-flower1"></i>技能島</a></li>
       </ul>
     </div>
     <a class="sb-link" data-panel="changelog" onclick="showPanel('changelog',this)"><i class="bi bi-clock-history"></i>更新日誌</a>
@@ -339,6 +345,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);display:fl
     <a class="sb-link" data-panel="rolestat" onclick="showPanel('rolestat',this)"><i class="bi bi-grid-3x3-gap"></i>職類統計</a>
     <a class="sb-link" data-panel="cases" onclick="showPanel('cases',this)"><i class="bi bi-journal-richtext"></i>教案總覽</a>
     <a class="sb-link" data-panel="jobreport" onclick="showPanel('jobreport',this)"><i class="bi bi-pencil-square"></i>職類填報</a>
+    <a class="sb-link" data-panel="island" onclick="showPanel('island',this)"><i class="bi bi-flower1"></i>技能島</a>
     <div class="mnav-sec">系統</div>
     <a class="sb-link" data-panel="changelog" onclick="showPanel('changelog',this)"><i class="bi bi-clock-history"></i>更新日誌</a>
   </div>
@@ -2009,6 +2016,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);display:fl
   </div>
 </div>
 
+<!-- 技能島（內容在 island.html） -->
+<div id="panel-island" class="panel">
+  <iframe id="islandFrame" title="臨床技能島" allow="fullscreen"></iframe>
+</div>
+
 <!-- 開發中 -->
 <div id="panel-dev" class="panel">
   <div class="dev-panel">
@@ -2382,6 +2394,7 @@ function doLogout(){
   document.getElementById('loginUser').value='';
   document.getElementById('loginPass').value='';
   document.getElementById('loginPage').classList.remove('hidden');
+  if(document.getElementById('panel-island').classList.contains('active')) showPanel('query');
 }
 
 // 按 Enter 登入
@@ -2435,7 +2448,16 @@ function showPanel(name,el){
   if(name==='access'&&!tcLoaded) loadTempCards(); // 門禁權限名單改為按「查詢」才載入
   if(name==='rolestat'&&!rsLoaded) loadRoleStat();
   if(name==='cases'&&!caseLoaded) loadCases();
+  islandToggle(name==='island');
   if(name==='jobreport'){ const y=document.getElementById('jrqYear'); if(y&&!y.value) y.value=currentRocYear(); } // 不自動查詢，等使用者按「查詢紀錄」
+}
+
+// 技能島：打開才載入，離開就關掉，不會拖慢其他頁面
+function islandBridge(){ return { api:API, token:getToken() }; }
+function islandToggle(on){
+  const f=document.getElementById('islandFrame');
+  if(on && !f.getAttribute('src')) f.src='island.html';
+  if(!on && f.getAttribute('src')){ f.removeAttribute('src'); f.replaceWith(f.cloneNode(false)); }
 }
 
 // Import tabs
