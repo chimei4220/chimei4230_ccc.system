@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<title>臨床技能島</title>
+<title>技能島</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -34,11 +34,20 @@ select,input[type=text]{height:44px;width:100%;font-size:16px;border:2px solid v
 @media(min-width:1000px){#app{grid:100vh/minmax(0,1fr) 350px}#stage{height:auto}aside{overflow-y:auto}}
 @media(max-width:600px){#tools{left:16px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}#tools button{padding:0 11px}#stage{height:70vh}h1{font-size:28px}}
 #top>div{background:var(--card);border-radius:20px;padding:10px 18px 11px}#stage.night #top h1,#stage.night #top p{color:var(--ink)}
+/* 載入中：四位小園丁往右跑，島畫好才淡出 */
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:linear-gradient(#cfeff0,#bfe8de);z-index:50;transition:opacity .5s}
+body.drawn #load{opacity:0;pointer-events:none}
+#load canvas{position:relative;z-index:1}
+#load .ground{width:420px;max-width:90vw;margin-top:-47px;height:10px;border-radius:5px;background:repeating-linear-gradient(90deg,#9fd67f 0 18px,#8cc873 18px 36px);animation:roll .5s linear infinite}
+#load p{margin:0;font-weight:700;color:var(--ink)}
+#load p span{display:inline-block;animation:bob .42s ease-in-out infinite alternate}#load p span:nth-child(2){animation-delay:-.14s}#load p span:nth-child(3){animation-delay:-.28s}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@keyframes roll{to{background-position:-36px 0}}
 </style>
 <div id="app">
-<section id="stage" aria-label="臨床技能島">
-  <canvas id="cv" role="img" aria-label="可以轉動的 3D 小島：房子是教具，花是一次教具使用，四位園丁在島上澆花"></canvas><div id="tags" aria-hidden="true"></div><p id="wait">正在蓋小島…</p>
-  <div id="top"><div><h1>臨床技能島</h1><p>拖曳轉動、滾輪拉近，點房子看教具</p></div></div>
+<section id="stage" aria-label="技能島">
+  <canvas id="cv" role="img" aria-label="可以轉動的 3D 小島：房子是教具，花是一次教具使用，四位園丁在島上澆花"></canvas><div id="tags" aria-hidden="true"></div><p id="wait" hidden></p><div id="load" aria-live="polite"><div class="run"></div><div class="ground"></div><p>小園丁正在趕來<span>.</span><span>.</span><span>.</span></p></div>
+  <div id="top"><div><h1>技能島</h1><p>拖曳轉動、滾輪拉近，點房子看教具</p></div></div>
   <div id="tools"><button id="night" aria-pressed="false">夜晚</button><button id="spin" aria-pressed="false">自轉</button><button id="home">全景</button><button id="zin" aria-label="拉近">＋</button><button id="zout" aria-label="拉遠">－</button><button id="full">全螢幕</button></div>
   <div id="toast" role="status" hidden></div>
   <div id="time"><button id="play" class="go">播放這一年</button><input id="day" type="range" min="1" max="354" value="354" aria-label="日期"><span id="date"></span></div>
@@ -89,7 +98,7 @@ const $=i=>document.getElementById(i);
 // 網址和登入狀態都跟管理系統（上一層頁面）拿，這個檔案不用另外設定
 const link=()=>{try{return window.parent!==window&&window.parent.islandBridge?window.parent.islandBridge():null}catch(e){return null}};
 const post=async o=>(await fetch(link().api,{method:'POST',body:JSON.stringify(o)})).json();
-function say(t,retry){$('wait').hidden=false;$('wait').textContent=t;if(retry){const b=document.createElement('button');b.textContent='再試一次';b.style.marginLeft='12px';b.onclick=()=>location.reload();$('wait').append(b)}}
+function say(t,retry){$('load')&&$('load').remove();$('wait').hidden=false;$('wait').textContent=t;if(retry){const b=document.createElement('button');b.textContent='再試一次';b.style.marginLeft='12px';b.onclick=()=>location.reload();$('wait').append(b)}}
 (async()=>{
   const L=link();if(!L)return say('請從管理系統右上角的「技能島」打開。');
   if(!window.THREE||!THREE.OrbitControls)return say('3D 元件沒有載入，可能是網路擋住了 cdn.jsdelivr.net。',true);
@@ -97,6 +106,46 @@ function say(t,retry){$('wait').hidden=false;$('wait').textContent=t;if(retry){c
   if(!D.success)return say(D.message==='未知的action'?'後端還沒加上技能島，請照安裝步驟更新 Apps Script 並重新部署。':D.message||'讀取失敗',true);
   try{start(D);document.body.classList.add('ready')}catch(e){console.error(e);say('島沒有蓋成功：'+e.message,true)}
 })();
+// 園丁公仔：島上和載入畫面共用同一個 3D 模型
+function dollKit(){const T3=window.THREE,PI=Math.PI,lin=c=>new T3.Color(c).convertSRGBToLinear(),SPH=(a=14,b=10)=>new T3.SphereGeometry(1,a,b),M=new T3.Matrix4(),Q=new T3.Quaternion(),E=new T3.Euler();
+  const clay=new T3.MeshStandardMaterial({vertexColors:true,roughness:.82}),water=new T3.MeshStandardMaterial({color:lin('#79cfe6'),roughness:.15}),dropG=SPH(8,6),sh=(h,k)=>{const n=parseInt(h.slice(1),16),m=v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0');return'#'+m(n>>16)+m(n>>8&255)+m(n&255)};
+  const bake=parts=>{const P=[],N=[],C=[];for(const[g0,c,p=[0,0,0],s=1,r=[0,0,0]]of parts){const g=g0.index?g0.toNonIndexed():g0.clone(),k=lin(c);g.applyMatrix4(M.compose(new T3.Vector3(...p),Q.setFromEuler(E.set(...r)),typeof s==='number'?new T3.Vector3(s,s,s):new T3.Vector3(...s)));const a=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<a.length;i++){P.push(a[i]);N.push(n[i])}for(let i=0;i<a.length;i+=3)C.push(k.r,k.g,k.b)}
+    const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('normal',new T3.Float32BufferAttribute(N,3));g.setAttribute('color',new T3.Float32BufferAttribute(C,3));return g};
+  const mesh=g=>{const o=new T3.Mesh(g,clay);o.castShadow=o.receiveShadow=true;return o};
+  const loft=(pr,n=2,seg=32)=>{const v=[],f=[];pr.forEach(([r,y])=>{for(let j=0;j<seg;j++){const a=j/seg*2*PI,c=Math.cos(a),s=Math.sin(a),k=Math.pow(Math.abs(c)**n+Math.abs(s)**n,-1/n);v.push(r*c*k,y,r*s*k)}});for(let i=0;i<pr.length-1;i++)for(let j=0;j<seg;j++){const a=i*seg+j,b=i*seg+(j+1)%seg,c=a+seg,d=b+seg;f.push(a,c,b,b,c,d)}const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(v,3));g.setIndex(f);g.computeVertexNormals();return g};
+  const rod=(r,h,q=r)=>new T3.CylinderGeometry(q,r,h,14),box=(x,y,z)=>new T3.BoxGeometry(x,y,z),ring=(r,t,arc=2*PI)=>new T3.TorusGeometry(r,t,10,30,arc);
+  const doll=p=>{const g=new T3.Group(),hc=TONE[p.tone],c=BAND[p.col],skin='#ffdcc4',hat='#f2d58c',B=[
+      [loft([[.001,0],[.2,.0],[.235,.06],[.22,.2],[.15,.36],[.001,.4]]),'#fffaf0',[0,.17,0]],[loft([[.001,0],[.17,0],[.2,.05],[.19,.18],[.12,.3],[.001,.31]]),c,[0,.18,.055]],[box(.12,.07,.03),sh(c,.82),[0,.3,.245]],
+      [SPH(24,18),skin,[0,.78,0],[.3,.28,.28]],[new T3.SphereGeometry(1,24,14,0,2*PI,0,PI*.5),hc,[0,.8,-.02],[.318,.3,.3]],[SPH(20,14),hc,[0,.78,-.075],[.312,.28,.25]],[SPH(),hc,[-.13,.93,.2],[.15,.07,.08],[0,0,.35]],[SPH(),hc,[.13,.93,.2],[.15,.07,.08],[0,0,-.35]],
+      [SPH(),'#33282a',[-.105,.765,.262],[.034,.046,.02]],[SPH(),'#33282a',[.105,.765,.262],[.034,.046,.02]],[SPH(8,6),'#ffffff',[-.094,.783,.28],.012],[SPH(8,6),'#ffffff',[.116,.783,.28],.012],[SPH(),'#ffa9a0',[-.185,.69,.218],[.045,.028,.02]],[SPH(),'#ffa9a0',[.185,.69,.218],[.045,.028,.02]],[ring(.032,.009,PI),'#b0584b',[0,.705,.272],1,[0,0,PI]],
+      [loft([[.001,.0],[.46,-.02],[.5,.0],[.46,.03],[.27,.05],[.25,.16],[.17,.24],[.001,.26]]),hat,[0,.965,0]],[ring(.262,.028),c,[0,1.03,0],1,[PI/2,0,0]]];
+    if(p.hair===1)B.push([loft([[.001,0],[.2,0],[.27,.08],[.29,.4],[.001,.5]]),hc,[0,.42,-.1],[1,1,.72]]);if(p.hair===2)B.push([SPH(),hc,[0,.66,-.37],[.1,.22,.11],[.35,0,0]],[SPH(),c,[0,.85,-.31],.055]);if(p.hair===3)B.push([SPH(),hc,[0,1.3,-.02],.14],[ring(.085,.025),c,[0,1.21,-.02],1,[PI/2,0,0]]);
+    g.add(mesh(bake(B)));
+    const leg=bake([[rod(.065,.16),'#6c7f8f',[0,-.07,0]],[SPH(),'#8a6450',[0,-.15,.03],[.085,.055,.12]]]);const L=[-.09,.09].map(x=>{const o=mesh(leg);o.position.set(x,.2,0);g.add(o);return o});
+    const arm=bake([[rod(.055,.2,.05),'#fffaf0',[0,-.1,0]],[SPH(),skin,[0,-.22,0],.06]]),A=[-1,1].map(k=>{const o=mesh(arm);o.position.set(k*.2,.5,0);o.rotation.z=k*.45;g.add(o);return o});
+    const can=mesh(bake([[rod(.11,.17,.09),'#63b7cf',[0,0,0]],[ring(.085,.014,PI),'#3f93ad',[0,.08,0],1,[0,PI/2,0]],[rod(.02,.24),'#63b7cf',[0,.04,.17],1,[.95,0,0]],[rod(.05,.03,.035),'#3f93ad',[0,.115,.27],1,[.95,0,0]]]));can.position.set(0,-.27,.06);A[1].add(can);
+    const dr=[0,1,2,3].map(()=>{const o=new T3.Mesh(dropG,water);o.visible=false;g.add(o);return o});g.userData={p,L,A,can,dr};return g};
+  return{doll}}
+const BAND=['#e2604d','#3f9c82','#4a7fd0','#e3a02c','#9668c4','#e57aa5'],DARK=['#b8402e','#26705b','#315fa6','#8a5a08','#7447a0','#b03f70'],TONE=['#2d2a30','#5b3b2c','#a06c42'];
+// 載入畫面：四位小園丁側面往右跑，腳邊揚起小灰塵；拿到島的資料後換成大家存好的造型
+let LOAD=null;
+(function(){const T3=window.THREE,box=document.getElementById('load'),PI=Math.PI;if(!T3||!box)return;try{
+  const W=Math.min(460,innerWidth-24),H=180,cv=document.createElement('canvas');cv.style.width=W+'px';cv.style.height=H+'px';box.querySelector('.run').replaceWith(cv);
+  const R=new T3.WebGLRenderer({canvas:cv,alpha:true,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setSize(W,H,false);R.outputEncoding=T3.sRGBEncoding;
+  const sc=new T3.Scene(),cam=new T3.PerspectiveCamera(26,W/H,.1,50);cam.position.set(0,.72,5.2*Math.max(1,400/W));cam.lookAt(0,.86,0);
+  sc.add(new T3.HemisphereLight('#fdf6ff','#cfe3b4',.75));const l=new T3.DirectionalLight('#ffeccb',.75);l.position.set(2,4,5);sc.add(l);
+  const K=dollKit(),puffG=new T3.SphereGeometry(1,8,6),puffM=new T3.MeshLambertMaterial({color:'#efe3cc',transparent:true,opacity:.85});
+  let D=[];const dress=list=>{D.forEach(g=>sc.remove(g));D=list.slice(0,4).map((p,i)=>{const g=K.doll({hair:p.hair,tone:p.tone,col:p.col});g.rotation.order='YXZ';g.rotation.y=PI/2;g.position.x=-1.8+i*1.2;g.userData.can.visible=false;
+    g.userData.dust=[0,1,2,3,4].map(()=>{const o=new T3.Mesh(puffG,puffM);o.visible=false;sc.add(o);return o});sc.add(g);return g})};
+  dress([0,1,2,3].map(i=>({hair:i,tone:i%3,col:i})));
+  let t0=performance.now(),stop=false;
+  const tick=now=>{if(stop)return;const t=(now-t0)/1000;D.forEach((g,i)=>{const q=t*11+i*1.3;g.position.y=Math.abs(Math.sin(q))*.2;g.rotation.x=.18;const{L,A,dust}=g.userData;L[0].rotation.x=Math.sin(q)*.8;L[1].rotation.x=-Math.sin(q)*.8;A[0].rotation.x=-Math.sin(q)*.9;A[1].rotation.x=Math.sin(q)*.9;
+      // 每次落地揚起一團灰塵，往後飄、變大再縮小
+      dust.forEach((o,k)=>{const c=((q/PI)+k/dust.length*2.5)%2.5/2.5;o.visible=c<.9;const s=(.06+c*.12)*(1-c*c);o.position.set(g.position.x-.28-c*.7,.06+c*.2+((k*5)%3)*.03,-.05+((k*7)%3-1)*.08);o.scale.setScalar(Math.max(.001,s))})});R.render(sc,cam);
+    if(document.body.classList.contains('drawn')){stop=true;setTimeout(()=>{R.dispose();R.forceContextLoss&&R.forceContextLoss()},700);return}requestAnimationFrame(tick)};
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;LOAD={dress:list=>{dress(list);if(still)R.render(sc,cam)}};
+  if(still)R.render(sc,cam);else requestAnimationFrame(tick);
+}catch(e){console.error(e)}})();
 function start(DATA){
 
 const TODAY=DATA.lastDay,YEAR=DATA.year,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,T3=window.THREE,PI=Math.PI;
@@ -107,7 +156,6 @@ const RC=DATA.roles.map(()=>0);DATA.flowers.forEach(f=>RC[f[1]]++);
 const topR=DATA.roles.map((n,i)=>[n,RC[i],i]).filter(q=>q[0]!=='其他').sort((a,b)=>b[1]-a[1]).slice(0,5),ROLES=topR.map((q,i)=>[q[0],['#f2719b','#5b8fe0','#9a78d6','#f39a3d','#f0c22e'][i]]);
 while(ROLES.length<5)ROLES.push(['',['#f2719b','#5b8fe0','#9a78d6','#f39a3d','#f0c22e'][ROLES.length]]);ROLES.push(['其他職類','#ffffff']);
 const roleOf=i=>{const k=topR.findIndex(q=>q[2]===i);return k<0?5:k};
-const BAND=['#e2604d','#3f9c82','#4a7fd0','#e3a02c','#9668c4','#e57aa5'],DARK=['#b8402e','#26705b','#315fa6','#8a5a08','#7447a0','#b03f70'],TONE=['#2d2a30','#5b3b2c','#a06c42'];
 let seed=7;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 // ── 島的形狀：每一類教具是一個小村落，加上山和湖，擠在一起後再沿著外圍長出海岸線 ──
@@ -168,7 +216,7 @@ const crew=['沈俞汎','王馨珮','歐馨憶','楊琇淳'].map((name,i)=>({nam
 const look4=()=>({show:showNames,c:crew.map(({name,hair,tone,col})=>({name,hair,tone,col}))});
 // 讀進來的內容一律整理過再用
 const wear=s=>{if(!s||!Array.isArray(s.c))return;s.c.forEach((c,i)=>crew[i]&&c&&Object.assign(crew[i],{name:String(c.name??'').slice(0,8),hair:c.hair&3,tone:Math.abs(c.tone|0)%3,col:Math.abs(c.col|0)%6}));showNames=s.show!==false};
-const DEF=look4();wear(DATA.looks);let saved=JSON.stringify(look4());
+const DEF=look4();wear(DATA.looks);if(LOAD)LOAD.dress(crew);let saved=JSON.stringify(look4());
 let night=false,day=TODAY,playing=false,sel=houses.slice().sort((a,b)=>used(b).length-used(a).length)[0],me=0,view3=null;
 const isIn=f=>f.day<=day;
 
@@ -272,7 +320,7 @@ function make3D(){
   scene.add(mesh(bake(SHORE)));
   {const[x,z,y]=shoreAt(lightA,2.3),L=[[block(.95,.5,.1,2),'#b5aba1',[x,z-.25,y]]];for(let i=0;i<5;i++)L.push([rod(.56-.055*i,.62,.505-.055*i),i%2?'#ef6f61':'#fffaf0',[x,z+.5+i*.6,y]]);L.push([rod(.46,.08),'#7c6a5d',[x,z+3.25,y]],[loft([[.001,0],[.42,0],[.36,.14],[.001,.42]],2,20),'#ef6f61',[x,z+3.7,y]]);scene.add(mesh(bake(L)),Object.assign(new T3.Mesh(bake([[rod(.24,.42),'#fff',[x,z+3.48,y]]]),lampM)))}
   for(const[a,d,k]of[[2.75,6,1.5],[.62,7.5,1.1],[-2.5,6.5,1.25]]){const q=edge(a)+d,x=Math.cos(a)*q,y=Math.sin(a)*q;scene.add(mesh(bake([[SPH(20,12),'#f8e2b4',[x,SEA-.1,y],[k*1.25,.36,k]],[SPH(18,10),'#a6d787',[x-.1,SEA+.05,y],[k*.8,.4,k*.62]],...palm(x,SEA+.35,y,1.05*k,.3*k),...palm(x+.5*k,SEA+.3,y+.2,.8*k,.7)])))}
-  // 鄰居的島：教材組「多媒體製作島」，遠遠的一座蘑菇屋小島，點島或招牌就搭船過去
+  // 鄰居的島：教材組「製作島」，遠遠的一座蘑菇屋小島，點島或招牌就搭船過去
   const NB=(()=>{const a=-1.4,q=Math.max(...ER)+15,x=CX+Math.cos(a)*q,y=CY+Math.sin(a)*q,k=2.6*F,B=[[SPH(24,12),'#f8e2b4',[x,SEA-.15,y],[k*1.6,.4,k*1.25]],[SPH(24,14),'#a6d787',[x,SEA+.05,y],[k*1.35,.9*k,k*1.05]]];
     [['#ffd86b',-.55,-.2],['#f7a6c0',.25,-.45],['#ff9e7a',.55,.3],['#9cc8f5',-.15,.5]].forEach(([c,dx,dy],i)=>{const hx=x+dx*k,hy=y+dy*k,hz=SEA+.05+.9*k*Math.sqrt(Math.max(0,1-(dx/1.35)**2-(dy/1.05)**2))-.15,s=(.75+.15*(i%2))*k*.5;
       B.push([rod(.42*s,.7*s,.36*s),'#fff8ec',[hx,hz+.35*s,hy]],[loft([[.001,0],[.78,0],[.82,.08],[.7,.38],[.4,.62],[.001,.7]]),c,[hx,hz+.66*s,hy],s],[box(.22*s,.34*s,.06),'#a8764d',[hx,hz+.2*s,hy+.4*s]],[SPH(8,6),'#fffaf0',[hx+.3*s,hz+1.05*s,hy+.25*s],.09*s],[SPH(8,6),'#fffaf0',[hx-.25*s,hz+.95*s,hy+.4*s],.07*s])});
@@ -303,17 +351,7 @@ function make3D(){
   const V=new T3.Vector3(),S3=new T3.Vector3();
   const plant=o=>{o.userData.L.forEach((f,i)=>{const s=Math.max(.0001,f.s*f.w*1.12);o.setMatrixAt(i,M.compose(V.set(f.x,f.z,f.y),Q.setFromEuler(E.set(0,f.a,0)),S3.set(s,s,s)))});o.instanceMatrix.needsUpdate=true};beds.forEach(plant);
   // 園丁公仔
-  const doll=p=>{const g=new T3.Group(),hc=TONE[p.tone],c=BAND[p.col],skin='#ffdcc4',hat='#f2d58c',B=[
-      [loft([[.001,0],[.2,.0],[.235,.06],[.22,.2],[.15,.36],[.001,.4]]),'#fffaf0',[0,.17,0]],[loft([[.001,0],[.17,0],[.2,.05],[.19,.18],[.12,.3],[.001,.31]]),c,[0,.18,.055]],[box(.12,.07,.03),shadeHex(c,.82),[0,.3,.245]],
-      [SPH(24,18),skin,[0,.78,0],[.3,.28,.28]],[new T3.SphereGeometry(1,24,14,0,2*PI,0,PI*.5),hc,[0,.8,-.02],[.318,.3,.3]],[SPH(20,14),hc,[0,.78,-.075],[.312,.28,.25]],[SPH(),hc,[-.13,.93,.2],[.15,.07,.08],[0,0,.35]],[SPH(),hc,[.13,.93,.2],[.15,.07,.08],[0,0,-.35]],
-      [SPH(),'#33282a',[-.105,.765,.262],[.034,.046,.02]],[SPH(),'#33282a',[.105,.765,.262],[.034,.046,.02]],[SPH(8,6),'#ffffff',[-.094,.783,.28],.012],[SPH(8,6),'#ffffff',[.116,.783,.28],.012],[SPH(),'#ffa9a0',[-.185,.69,.218],[.045,.028,.02]],[SPH(),'#ffa9a0',[.185,.69,.218],[.045,.028,.02]],[ring(.032,.009,PI),'#b0584b',[0,.705,.272],1,[0,0,PI]],
-      [loft([[.001,.0],[.46,-.02],[.5,.0],[.46,.03],[.27,.05],[.25,.16],[.17,.24],[.001,.26]]),hat,[0,.965,0]],[ring(.262,.028),c,[0,1.03,0],1,[PI/2,0,0]]];
-    if(p.hair===1)B.push([loft([[.001,0],[.2,0],[.27,.08],[.29,.4],[.001,.5]]),hc,[0,.42,-.1],[1,1,.72]]);if(p.hair===2)B.push([SPH(),hc,[0,.66,-.37],[.1,.22,.11],[.35,0,0]],[SPH(),c,[0,.85,-.31],.055]);if(p.hair===3)B.push([SPH(),hc,[0,1.3,-.02],.14],[ring(.085,.025),c,[0,1.21,-.02],1,[PI/2,0,0]]);
-    g.add(mesh(bake(B)));
-    const leg=bake([[rod(.065,.16),'#6c7f8f',[0,-.07,0]],[SPH(),'#8a6450',[0,-.15,.03],[.085,.055,.12]]]);const L=[-.09,.09].map(x=>{const o=mesh(leg);o.position.set(x,.2,0);g.add(o);return o});
-    const arm=bake([[rod(.055,.2,.05),'#fffaf0',[0,-.1,0]],[SPH(),skin,[0,-.22,0],.06]]),A=[-1,1].map(k=>{const o=mesh(arm);o.position.set(k*.2,.5,0);o.rotation.z=k*.45;g.add(o);return o});
-    const can=mesh(bake([[rod(.11,.17,.09),'#63b7cf',[0,0,0]],[ring(.085,.014,PI),'#3f93ad',[0,.08,0],1,[0,PI/2,0]],[rod(.02,.24),'#63b7cf',[0,.04,.17],1,[.95,0,0]],[rod(.05,.03,.035),'#3f93ad',[0,.115,.27],1,[.95,0,0]]]));can.position.set(0,-.27,.06);A[1].add(can);
-    const dr=[0,1,2,3].map(()=>{const o=new T3.Mesh(dropG,water);o.visible=false;g.add(o);return o});g.userData={p,L,A,can,dr};return g};
+  const KIT=dollKit(),doll=p=>KIT.doll(p);
   let dolls=[];const rebuild=i=>{if(dolls[i])scene.remove(dolls[i]);dolls[i]=doll(crew[i]);dolls[i].scale.setScalar(1.12);scene.add(dolls[i])};crew.forEach((p,i)=>rebuild(i));
   // 光
   const hemi=new T3.HemisphereLight('#fdf6ff','#cfe3b4',.63),sun=new T3.DirectionalLight('#ffeccb',.7);sun.position.set(CX-12*F,20*F,CY+9*F);sun.target.position.set(CX,0,CY);scene.add(sun.target);sun.castShadow=true;const q=innerWidth<700?1024:F>1.4?4096:2048;sun.shadow.mapSize.set(q,q);Object.assign(sun.shadow.camera,{left:-15*F,right:15*F,top:15*F,bottom:-15*F,near:2,far:50*F});sun.shadow.normalBias=.04*F;sun.shadow.radius=3;scene.add(hemi,sun);
@@ -329,7 +367,7 @@ function make3D(){
     const hit=ray.intersectObjects([...hs.filter(g=>g.visible),...dolls,NB.o],true)[0];if(!hit)return;let o=hit.object;if(o===NB.o)return goNeighbor();while(o&&!o.userData.h&&!o.userData.p)o=o.parent;if(!o)return;if(o.userData.h)pickHouse(o.userData.h);else{const p=o.userData.p;if(!$('vSet').hidden){me=crew.indexOf(p);team()}p.say='嗨，我在這裡';p.sayT=2.5}});
   // 標籤
   const tag=c=>{const e=document.createElement('span');if(c)e.className=c;$('tags').append(e);return e},cT=CATS.map(c=>{const e=tag();e.textContent=c[0];return e}),nT=crew.map(()=>tag('nm')),sT=crew.map(()=>tag());
-  const nbT=tag('go');nbT.textContent='多媒體製作島 ⛵ 點我搭船';nbT.onclick=goNeighbor;nbT.tabIndex=0;nbT.setAttribute('role','button');nbT.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goNeighbor()}};
+  const nbT=tag('go');nbT.textContent='製作島 ⛵ 點我搭船';nbT.onclick=goNeighbor;nbT.tabIndex=0;nbT.setAttribute('role','button');nbT.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goNeighbor()}};
   const place=(e,x,y,z,ok)=>{if(ok){V.set(x,y,z).project(cam);ok=V.z<1&&Math.abs(V.x)<1.05&&Math.abs(V.y)<1.05}e.style.display=ok?'':'none';if(ok)e.style.transform=`translate(${((V.x+1)/2*W).toFixed(1)}px,${((1-V.y)/2*H).toFixed(1)}px) translate(-50%,-50%)`};
   // 頭像
   let av=null;const avatar=(k,i)=>{if(!av){const r=new T3.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.outputEncoding=T3.sRGBEncoding;r.setSize(128,144);const s=new T3.Scene(),l=new T3.DirectionalLight('#fff4e0',.6);l.position.set(-2,4,5);s.add(new T3.HemisphereLight('#ffffff','#f0e6da',.8),l);const c=new T3.PerspectiveCamera(26,128/144,.1,20);c.position.set(.9,1.15,3.3);c.lookAt(0,.7,0);av={r,s,c}}
@@ -352,9 +390,9 @@ function make3D(){
     place(nbT,NB.x,NB.z,NB.y,true);cT.forEach((e,i)=>place(e,statues[i].x,statues[i].z+2.3,statues[i].y,roomy));nT.forEach((e,i)=>{const p=crew[i];place(e,p.x,high(p.x,p.y)-.12,p.y,showNames);e.textContent=p.name||'園丁';e.style.background=DARK[p.col]});sT.forEach((e,i)=>{const p=crew[i];place(e,p.x,high(p.x,p.y)+1.95,p.y,roomy&&p.sayT>0&&!p.moving);if(e.textContent!==p.say)e.textContent=p.say})};
   return{frame,rebuild,avatar,home,zoom:k=>{const v=cam.position.clone().sub(oc.target),l=Math.max(oc.minDistance,Math.min(oc.maxDistance,v.length()*k));want={t:oc.target.clone(),p:v.setLength(l).add(oc.target)}},focus:(x,y,a,d,ty,up=.42)=>{ty+=high(x,y);want={t:new T3.Vector3(x,ty,y),p:new T3.Vector3(x+Math.sin(a)*d,ty+d*up,y+Math.cos(a)*d)}},spin:b=>{oc.autoRotate=b}}
 }
-// 鄰居島（教材組多媒體製作島）的網址；換網址只要改這一行
+// 鄰居島（教材組製作島）的網址；換網址只要改這一行
 const NEIGHBOR_URL='https://chimei4220.github.io/chimei4220_emt.system/';
-function goNeighbor(){if(!NEIGHBOR_URL)return toast('多媒體製作島的網址還沒設定');window.open(NEIGHBOR_URL,'_blank','noopener')}
+function goNeighbor(){if(!NEIGHBOR_URL)return toast('製作島的網址還沒設定');window.open(NEIGHBOR_URL,'_blank','noopener')}
 function shadeHex(h,k){const n=parseInt(h.slice(1),16),m=v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0');return'#'+m(n>>16)+m(n>>8&255)+m(n&255)}
 // ── 園丁行動 ──
 const free=p=>{let q=p;for(let i=0;i<80;i++){const d=Math.hypot(q.x,q.y),w=1.6+i*.04;if(!near(q,1.15)&&inland(q)>2&&!atFence(q,.85)&&d>1.5&&dist(q,LAKE)>LAKE.r+.4&&dist(q,HILL)>4.4)return q;q={x:p.x+(rnd()-.5)*w,y:p.y+(rnd()-.5)*w}}return{x:2,y:0}};
@@ -396,7 +434,7 @@ DATA.years.forEach(y=>put($('year'),'option',y+' 年').value=y);$('year').value=
 $('play').onclick=()=>{playing=!playing;if(playing&&day>=TODAY)day=1;sync()};$('day').oninput=e=>{playing=false;day=+e.target.value;sync()};
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('stage').requestFullscreen()}catch(e){toast('這裡不能開全螢幕，請把網頁單獨開啟再試')}};
 team();card();sync();
-try{view3=make3D();crew.forEach((p,i)=>portrait(i));$('wait').hidden=true}catch(e){console.error(e);$('wait').hidden=false;$('wait').textContent='這個瀏覽器無法顯示 3D，請換 Chrome、Edge 或 Safari 再試。'}
+try{view3=make3D();crew.forEach((p,i)=>portrait(i));$('wait').hidden=true}catch(e){console.error(e);$('load')&&$('load').remove();$('wait').hidden=false;$('wait').textContent='這個瀏覽器無法顯示 3D，請換 Chrome、Edge 或 Safari 再試。'}
 // ── 設定：用系統的帳號密碼解鎖，造型存在後端（指令碼屬性 ISLAND_LOOKS）──
 let open=false,idle=0,busy=false;const dirty=()=>JSON.stringify(look4())!==saved;
 function touch(){const d=dirty();$('sSave').disabled=busy||!d;$('sUndo').disabled=!d;$('sState').textContent=busy?'儲存中…':d?'有變更還沒儲存':'造型已儲存，大家打開都一樣'}
@@ -413,11 +451,11 @@ $('sSave').onclick=async()=>{const d=look4();busy=true;touch();try{const q=await
 // 5 分鐘沒動作就自動上鎖
 for(const n of['pointerdown','keydown'])addEventListener(n,()=>idle=Date.now(),true);setInterval(()=>{if(open&&!busy&&Date.now()-idle>3e5){shut();toast('太久沒動作，設定已自動上鎖')}},5000);
 touch();
-let pv=0;function loop(ms){requestAnimationFrame(loop);const dt=Math.min(.1,(ms-pv)/1000);if(dt<.012)return;pv=ms;
+let pv=0,drawn=false;function loop(ms){requestAnimationFrame(loop);const dt=Math.min(.1,(ms-pv)/1000);if(dt<.012)return;pv=ms;
   if(playing){day=Math.min(TODAY,day+dt*TODAY/30);if(day>=TODAY)playing=false;sync()}
   houses.forEach(h=>{const g=h.born<=day?1:0;if(reduce){h.s=g;return}h.v+=((g-h.s)*120-h.v*13)*Math.min(dt,.03);h.s=Math.max(0,h.s+h.v*Math.min(dt,.03))});
   flowers.forEach(f=>{const g=isIn(f)?1:0;f.d=Math.abs(g-f.s)>.002;if(f.d)f.s=reduce?g:f.s+(g-f.s)*Math.min(1,dt*7);else if(f.s!==g){f.s=g;f.d=true}});
-  if(!reduce)crew.forEach(p=>move(p,dt));if(view3)view3.frame(ms/1000,dt)}
+  if(!reduce)crew.forEach(p=>move(p,dt));if(view3){view3.frame(ms/1000,dt);if(!drawn){drawn=true;requestAnimationFrame(()=>document.body.classList.add('drawn'))}}}
 requestAnimationFrame(loop);
 
 }
