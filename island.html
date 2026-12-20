@@ -353,7 +353,7 @@ function make3D(){
   return{frame,rebuild,avatar,home,zoom:k=>{const v=cam.position.clone().sub(oc.target),l=Math.max(oc.minDistance,Math.min(oc.maxDistance,v.length()*k));want={t:oc.target.clone(),p:v.setLength(l).add(oc.target)}},focus:(x,y,a,d,ty,up=.42)=>{ty+=high(x,y);want={t:new T3.Vector3(x,ty,y),p:new T3.Vector3(x+Math.sin(a)*d,ty+d*up,y+Math.cos(a)*d)}},spin:b=>{oc.autoRotate=b}}
 }
 // 鄰居島（教材組多媒體製作島）的網址；換網址只要改這一行
-const NEIGHBOR_URL='';
+const NEIGHBOR_URL='https://chimei4220.github.io/chimei4220_emt.system/';
 function goNeighbor(){if(!NEIGHBOR_URL)return toast('多媒體製作島的網址還沒設定');window.open(NEIGHBOR_URL,'_blank','noopener')}
 function shadeHex(h,k){const n=parseInt(h.slice(1),16),m=v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0');return'#'+m(n>>16)+m(n>>8&255)+m(n&255)}
 // ── 園丁行動 ──
