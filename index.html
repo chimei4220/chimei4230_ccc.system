@@ -2463,7 +2463,7 @@ function showPanel(name,el){
 function islandBridge(){ return { api:API, token:getToken() }; }
 function islandToggle(on){
   const f=document.getElementById('islandFrame');
-  if(on && !f.getAttribute('src')) f.src='island.html';
+  if(on && !f.getAttribute('src')) f.src='island.html?v='+Date.now(); // 加上時間，避免瀏覽器拿舊的島
   if(!on && f.getAttribute('src')){ f.removeAttribute('src'); f.replaceWith(f.cloneNode(false)); }
 }
 
